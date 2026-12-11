@@ -1,0 +1,21 @@
+# iOS SDK integration
+
+Identify the app target, bundle ID, entry point, deployment target, SwiftPM resolution, effective Info.plist and the subscription platform's actual app user ID. For a code review, report the relevant files and lines. For setup, apply the changes to the chosen app target. First check whether it already initializes Claspr.
+
+1. Link the `ClasprSDK` product from `https://github.com/claspr/claspr-ios-sdk`. Release 1.1.1 requires iOS 17 and Xcode 27.2 or later. Check the installed Xcode, the project's version pin (such as `.xcode-version`), its generator and CI. If the project needs a newer Xcode, keep those selections consistent or identify the team's outstanding release decision. Preserve compatible package resolutions and deployment targets. Claspr excludes apps directed at children.
+2. Merge the `static.claspr.io` entry in the [SDK instructions, step 2](integration-guide.md#3-add-the-sdk-to-your-app) into the target's effective `NSAppTransportSecurity → NSExceptionDomains` dictionary. Inspect the built Info.plist when Xcode generates it. Preserve other domains and their settings.
+3. On the main actor, call `try Claspr.configure(appID: appKey, secret: sdkSecret)` once per launch, after consent when the app requires it. Use the app's existing credential mechanism for the SDK secret. For a project with a credentials generator, pass the private input directly to that generator. Xcode can print expanded build settings in ordinary script-phase logs. Keep the signing secret out of Xcode build settings, command-line arguments and the app's Info.plist. Preserve the app's ATT and privacy choices.
+4. On the main actor, call `try Claspr.setUserID(subscriptionUserID)` when the ID is known. Use the same stable, case-sensitive per-install ID that the subscription platform receives. Trace the value through both call sites. A newly generated second ID would prevent the purchase from matching the install.
+5. Build the actual app scheme through its normal project-generation and build commands from the delivered changes. An ad hoc manifest edit or an excluded app resource changes what was tested. List such a build as partial. If server verification was requested, take a status snapshot, launch a clean test installation normally after key activation, and take another snapshot.
+
+**Build configurations.** Scope both credentials to the intended build configuration. For local testing, Debug can opt in. Release needs its own explicit inputs to enable Claspr. A single shared generated credential pair can silently enable a release with a test ID. A checkout without inputs must still generate and build with Claspr disabled. Use private inputs and preserve any tracked dotenv file that contains other keys.
+
+Verify three cases in the same checkout. With Debug inputs, build the app and check that Debug gets the supplied pair. With only those inputs present, verify that Release skips initialization. An offline test of the actual configuration-selection code is enough if a release build would upload artifacts. Then remove the private inputs. The first ordinary build of the app scheme should succeed with Claspr disabled. If a separate package compiles generated credentials, update its inputs before that package compiles. An app-target pre-build script may run after its dependencies have built. Test the order through the actual scheme. A required second build indicates a dependency-order problem.
+
+For the configured build, read the private file locally and check the actual build log and built Info.plist for the literal secret. Report only pass or fail. If it appears, correct the integration and repeat. Keep raw logs, plists and generated sources out of the conversation.
+
+```sh
+claspr status --app "$APP_KEY" --json
+```
+
+`last_sdk_event_at` is shared by the whole app. A fresh event on a busy app cannot identify a particular device. Hosted XCTest and SwiftUI Preview leave the SDK inert. For regular repeated launches there is a five-minute throttle and a configurable launch window, 72 hours by default. A test install usually reaches the feed around an hour later with `attribution_status=test` and `network=null`. Report a local build and a server observation separately. [SDK release](https://github.com/claspr/claspr-ios-sdk/tree/1.1.1)

@@ -1,0 +1,38 @@
+# Account and keys
+
+Use this route only when the task needs the Claspr account. The customer obtains a client key from hello@claspr.io and runs `claspr auth login` interactively. In CI their secret manager can supply `CLASPR_KEY`, which takes precedence over a saved key. If access is missing, ask the owner to set it up in their terminal.
+
+```sh
+claspr --version
+claspr auth info --json
+claspr apps list --json
+```
+
+Check `key_type=client`, organization and `client_id`. Match the App Store ID and exact bundle ID. Ask which app to use if more than one candidate remains. Pass its key explicitly on subsequent commands. An older project can select another app via `CLASPR_APP` or `.claspr.json`. Google and Apple connections and the list of ad accounts belong to the organization.
+
+```sh
+claspr apps get --app "$APP_KEY" --json
+claspr sdk keys list --app "$APP_KEY" --json
+```
+
+**New app.** Registration fixes the App Store and bundle IDs. With the verified identifiers, get the CLI preview, show the target and effect, then add `--yes` for the authorized registration. Verify the returned app key and store URL. On a conflict, look for an exact match in the organization's app list. Support handles corrections.
+
+```sh
+claspr apps create --app-store-id "$STORE_ID" --bundle-id "$BUNDLE_ID" --json
+```
+
+**SDK secret.** Reuse the project's protected secret source if it is known. When the client needs an existing active key, use its numeric ID. To issue a new key, use the create command only after checking the list and the requested effect. At most two keys can be active. A revoke affects every released build that still uses that key. Wait at least a minute after issuance before the first SDK launch.
+
+```sh
+claspr sdk keys get "$KEY_ID" --app "$APP_KEY" --secret-out "$NEW_PRIVATE_FILE" --json
+```
+
+For first issuance use `claspr sdk keys create --app "$APP_KEY" --secret-out "$NEW_PRIVATE_FILE" --json`. The destination must be a new file in an existing private directory. For direct transfer to a secret manager, `--secret-out -` goes immediately into its input pipe and cannot be combined with `--json`. The Manage key and SDK secret have different purposes. Only the app's SDK secret belongs in the build.
+
+In an unattended session, give the agent the literal path to the new private output file. If its shell blocks expansion of a path variable before the command runs, use the authorized literal path when available. If only a variable name was supplied, request the path and continue the other setup steps.
+
+On resume, a previous session may have saved the SDK secret at that path. Check file existence and permissions using filesystem metadata when available. A rejected `--secret-out` tells you that this invocation did not write the file. Report the observed file state separately. Matching a private file to a particular SDK key requires its issuance receipt or the owner's trusted record. Keep the existing file and key in place while resolving that question.
+
+**CLI confirmations.** In non-interactive use the six commands offering `--yes` return exit code 2 with a JSON `preview` when valid inputs are supplied without the flag. After verifying the preview, rerun with `--yes` for an authorized change. Seven other commands write or start a connection immediately: `sdk enable`, `sdk keys create`, `google-ads connect`, `ad-accounts set`, `apple-ads connect`, `links create` and `google-ads conversion-map set`. For those, compare the current and requested values before calling them. A conversion map has its own offline `--dry-run`.
+
+If issuing a key times out, list keys again. A new key may already exist. Establish which key was issued before reading it to a new protected destination. See [access and key recovery](integration-guide.md#1-get-access).
