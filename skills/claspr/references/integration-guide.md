@@ -3,8 +3,8 @@
 December 2026. Questions: hello@claspr.io.
 
 Claspr shows which ad brought each install of your iOS app: Google Ads campaigns with a Claspr tracking
-template, and Apple Ads. It links the purchases and subscriptions from your subscription platform to those
-installs and uploads them to your Google Ads account as conversions. Claspr is an API, without a dashboard.
+template, Meta Ads web-to-app links, and Apple Ads. It links the purchases and subscriptions from your subscription platform to those
+installs and sends the mapped conversions to your Google Ads account or Meta dataset. Claspr is an API, without a dashboard.
 It isn't for apps directed at children, including the App Store's Kids category.
 
 1. [Get access](#1-get-access)
@@ -20,6 +20,7 @@ It isn't for apps directed at children, including the App Store's Kids category.
 11. [API reference](#11-api-reference)
 12. [Connect Apple Ads (optional)](#12-connect-apple-ads-optional)
 13. [Export to your bucket (optional)](#13-export-to-your-bucket-optional)
+14. [Connect Meta Ads](#14-connect-meta-ads)
 
 ## 1. Get access
 
@@ -228,16 +229,22 @@ template. Test a new template a minute after you create it.
 
    ```json
    {
-       "enabled": true,
-       "events": {
-         "install": {"action_id": "1234567890", "counting": "one"},
-         "trial_started": {"action_id": "1234567891", "counting": "one"},
-         "trial_qualified": null,
-         "trial_converted": {"action_id": "1234567892", "counting": "every"},
-         "subscription_started": {"action_id": "1234567892", "counting": "every"},
-         "subscription_renewed": {"action_id": "1234567892", "counting": "every"},
-         "one_time_purchase": null
-       }
+     "enabled": true,
+     "events": {
+       "install": { "action_id": "1234567890", "counting": "one" },
+       "trial_started": { "action_id": "1234567891", "counting": "one" },
+       "trial_qualified": null,
+       "trial_converted": { "action_id": "1234567892", "counting": "every" },
+       "subscription_started": {
+         "action_id": "1234567892",
+         "counting": "every"
+       },
+       "subscription_renewed": {
+         "action_id": "1234567892",
+         "counting": "every"
+       },
+       "one_time_purchase": null
+     }
    }
    ```
 
@@ -253,15 +260,15 @@ this way), `bad_action` (not an action that imports conversions from clicks), `a
 a few hours), `terms_not_accepted` (accept the terms in Google Ads). The test doesn't check the window or the
 Count setting. `"enabled": false` stops the uploads.
 
-| Event | When |
-|---|---|
-| `install` | The install's first open |
-| `trial_started` | A free trial starts |
-| `trial_qualified` | Apphud and Adapty only: a trial still not cancelled after the delay set in the platform |
-| `trial_converted` | A trial turns into a paid subscription |
-| `subscription_started` | A paid subscription starts without a trial |
-| `subscription_renewed` | A subscription renews |
-| `one_time_purchase` | Superwall only: a purchase of a non-consumable product |
+| Event                  | When                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| `install`              | The install's first open                                                                |
+| `trial_started`        | A free trial starts                                                                     |
+| `trial_qualified`      | Apphud and Adapty only: a trial still not cancelled after the delay set in the platform |
+| `trial_converted`      | A trial turns into a paid subscription                                                  |
+| `subscription_started` | A paid subscription starts without a trial                                              |
+| `subscription_renewed` | A subscription renews                                                                   |
+| `one_time_purchase`    | Superwall only: a purchase of a non-consumable product                                  |
 
 Claspr sends no conversion through an install that Apple Ads won with a tap (section 9). While Apple's answer for
 an install is pending, the conversions through it wait, at most an hour after the install's first open.
@@ -291,6 +298,7 @@ webhook with `claspr webhooks get "$PLATFORM" --app "$APP_KEY" --json`. A repeat
     `subscription_started`, `subscription_renewed`. Save.
   - `trial_qualified` is a trial still not cancelled after the platform's delay: Apphud's Trial Active event
     (its delay is in App settings → Customizations) or Adapty's "Trial still active" event.
+
 - **RevenueCat** (Pro plan) and **Superwall.** The platform makes the secret: create the webhook there
   first, then send its secret to Claspr at once. Until Claspr has it, deliveries fail and the platform
   retries them.
@@ -368,61 +376,73 @@ An install that a Google Ads click won:
   "environment": "production",
   "deep_link": null,
   "google_ads_details": {
-    "ad_group_id": "161234567890", "ad_group_name": "Photo editor",
-    "ad_id": "701234567890", "ad_name": null,
-    "keyword_id": "301234567890", "keyword_name": "photo editor", "match_type": "e",
+    "ad_group_id": "161234567890",
+    "ad_group_name": "Photo editor",
+    "ad_id": "701234567890",
+    "ad_name": null,
+    "keyword_id": "301234567890",
+    "keyword_name": "photo editor",
+    "match_type": "e",
     "campaign_type": "search",
-    "network": "g", "device": "m",
-    "click_country": "jp", "click_region": "JP-13"
+    "network": "g",
+    "device": "m",
+    "click_country": "jp",
+    "click_region": "JP-13"
   },
   "yahoo_jp_ads_details": null,
   "apple_ads_details": null,
-  "device_data": {"model": "iPhone16,2", "os_version": "18.1", "locale": "ja_JP", "timezone": "Asia/Tokyo", "net_type": "wifi"},
-  "location_data": {"country": "jp", "region": "JP-13"},
+  "device_data": {
+    "model": "iPhone16,2",
+    "os_version": "18.1",
+    "locale": "ja_JP",
+    "timezone": "Asia/Tokyo",
+    "net_type": "wifi"
+  },
+  "location_data": { "country": "jp", "region": "JP-13" },
   "changed_at": "2026-12-08T09:47:31.511Z"
 }
 ```
 
-| Field | What it is |
-|---|---|
-| `install_id` | Claspr's ID of the install |
-| `bundle_id` | Your app's bundle ID |
-| `customer_user_id` | Your user ID (section 3, step 4) |
-| `idfv`, `idfa` | The IDFV; the IDFA once the user allows tracking |
-| `att_status` | The latest App Tracking Transparency status: `not_determined`, `restricted`, `denied` or `authorized` |
-| `attribution_status` | `attributed`, `existing_user` or `test` (the last table of this section) |
-| `reinstall` | `true` for a reinstall, a transfer to a new device or a re-download |
-| `network` | The ad network that won the install: `google_ads` or `apple_ads`; `organic` without an ad; `null` for `existing_user` and `test` |
-| `campaign_id`, `campaign_name` | The campaign. Google Ads: the ID from the tracking template, the name from your Google Ads account. Apple Ads: Apple's ID, the name from your Apple Ads account |
-| `touch_type` | Google Ads: `click`. Apple Ads: `click` (a tap) or `impression`; `null` when Apple gives no type, which counts as a tap |
-| `touch_at` | Google Ads: the time of the click. Apple Ads: Apple's `clickDate` or `impressionDate`, often to the minute; can be `null` |
-| `first_open_at` | When Claspr received the install's first open |
-| `install_at` | When the first open happened on the device, as Claspr estimates it; `null` without an estimate |
-| `link_id` | Google Ads: the ID of your tracking link (section 5) |
-| `click_url` | Google Ads: the address of the ad click as it reached Claspr, with all its original parameters: those of the tracking template, any values you put in your links, and Google's click ID (`gclid`, `gbraid` or `wbraid`) |
-| `app_version`, `build` | The app's version and build number at the first open |
-| `environment` | The build's environment in Apple's StoreKit: `production` (the App Store), `sandbox` (TestFlight and other test builds) or `xcode`; `null` until the SDK reports it |
-| `deep_link` | The link that opened the app at its first open, if your app passed it to the SDK with `Claspr.recordDeepLink(url)` |
-| `google_ads_details`, `yahoo_jp_ads_details`, `apple_ads_details` | The details of the network that won (the next table); the other two are `null` |
-| `device_data` | The device at the first open (below the next table) |
-| `location_data` | Where the first open came from (below the next table) |
-| `changed_at` | When the install last changed: the order of the API and of the files |
+| Field                                                                                 | What it is                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install_id`                                                                          | Claspr's ID of the install                                                                                                                                                                                                                                |
+| `bundle_id`                                                                           | Your app's bundle ID                                                                                                                                                                                                                                      |
+| `customer_user_id`                                                                    | Your user ID (section 3, step 4)                                                                                                                                                                                                                          |
+| `idfv`, `idfa`                                                                        | The IDFV; the IDFA once the user allows tracking                                                                                                                                                                                                          |
+| `att_status`                                                                          | The latest App Tracking Transparency status: `not_determined`, `restricted`, `denied` or `authorized`                                                                                                                                                     |
+| `attribution_status`                                                                  | `attributed`, `existing_user` or `test` (the last table of this section)                                                                                                                                                                                  |
+| `reinstall`                                                                           | `true` for a reinstall, a transfer to a new device or a re-download                                                                                                                                                                                       |
+| `network`                                                                             | The ad network that won the install: `google_ads`, `meta_ads` or `apple_ads`; `organic` without an ad; `null` for `existing_user` and `test`                                                                                                              |
+| `campaign_id`, `campaign_name`                                                        | The campaign. Google Ads: the ID from the tracking template, the name from your Google Ads account. Meta Ads: the campaign ID from the link and its current name from your Meta account. Apple Ads: Apple's ID, the name from your Apple Ads account      |
+| `touch_type`                                                                          | Google Ads and Meta Ads: `click`. Apple Ads: `click` (a tap) or `impression`; `null` when Apple gives no type, which counts as a tap                                                                                                                      |
+| `touch_at`                                                                            | Google Ads and Meta Ads: the time of the click. Apple Ads: Apple's `clickDate` or `impressionDate`, often to the minute; can be `null`                                                                                                                    |
+| `first_open_at`                                                                       | When Claspr received the install's first open                                                                                                                                                                                                             |
+| `install_at`                                                                          | When the first open happened on the device, as Claspr estimates it; `null` without an estimate                                                                                                                                                            |
+| `link_id`                                                                             | Google Ads or Meta Ads: the ID of your tracking link (sections 5 and 14)                                                                                                                                                                                  |
+| `click_url`                                                                           | Google Ads or Meta Ads: the address of the ad click as it reached Claspr, with all its original parameters: those of the tracking template, any values you put in your links, and the network's click ID (`gclid`, `gbraid`, `wbraid` or Meta's `fbclid`) |
+| `app_version`, `build`                                                                | The app's version and build number at the first open                                                                                                                                                                                                      |
+| `environment`                                                                         | The build's environment in Apple's StoreKit: `production` (the App Store), `sandbox` (TestFlight and other test builds) or `xcode`; `null` until the SDK reports it                                                                                       |
+| `deep_link`                                                                           | The link that opened the app at its first open, if your app passed it to the SDK with `Claspr.recordDeepLink(url)`                                                                                                                                        |
+| `google_ads_details`, `yahoo_jp_ads_details`, `meta_ads_details`, `apple_ads_details` | The details of the network that won (the next table); the other objects are `null`                                                                                                                                                                        |
+| `device_data`                                                                         | The device at the first open (below the next table)                                                                                                                                                                                                       |
+| `location_data`                                                                       | Where the first open came from (below the next table)                                                                                                                                                                                                     |
+| `changed_at`                                                                          | When the install last changed: the order of the API and of the files                                                                                                                                                                                      |
 
-| Field | `google_ads_details` | `apple_ads_details` |
-|---|---|---|
-| `ad_group_id` | From the tracking template | Apple's ID |
-| `ad_group_name` | From your Google Ads account | From your Apple Ads account |
-| `ad_id` | The ad (`{creative}`) from the tracking template | Apple's ad ID |
-| `ad_name` | From your Google Ads account; `null` for responsive search ads, which Google doesn't name | From your Apple Ads account |
-| `keyword_id` | The keyword's ID from `{targetid}` of the tracking template; `null` for a dynamic search ad and without a keyword | Apple's keyword ID; `null` when Apple gives none |
-| `keyword_name` | From the tracking template | The keyword's text, from your Apple Ads account |
-| `match_type` | From the tracking template, as Google gives it (`e`, `p`, `b`) | `EXACT` or `BROAD`, from your Apple Ads account |
-| `campaign_type` | The campaign's type in lowercase, such as `search`, `performance_max`, `demand_gen`, `display` or `video` | Not in this object |
-| `network`, `device` | From the tracking template, as Google gives them: the network (`g`, `s`, `d`, `ytv`, `x`…) and the device (`m`, `t`, `c`) | Not in this object |
-| `click_country`, `click_region` | The country and region of the click, derived from its IP address, as in `location_data` | Not in this object |
-| `placement` | Not in this object | Where the ad showed: Apple's `supplyPlacement` as it comes, such as `APPSTORE_SEARCH_RESULTS`, `APPSTORE_SEARCH_TAB`, `APPSTORE_TODAY_TAB` or `APPSTORE_PRODUCT_PAGES` |
-| `country_or_region` | Not in this object | Apple's `countryOrRegion`, such as `US` |
-| `conversion_type` | Not in this object | `Download`, `Redownload` or `PreOrder` |
+| Field                           | `google_ads_details`                                                                                                      | `apple_ads_details`                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ad_group_id`                   | From the tracking template                                                                                                | Apple's ID                                                                                                                                                             |
+| `ad_group_name`                 | From your Google Ads account                                                                                              | From your Apple Ads account                                                                                                                                            |
+| `ad_id`                         | The ad (`{creative}`) from the tracking template                                                                          | Apple's ad ID                                                                                                                                                          |
+| `ad_name`                       | From your Google Ads account; `null` for responsive search ads, which Google doesn't name                                 | From your Apple Ads account                                                                                                                                            |
+| `keyword_id`                    | The keyword's ID from `{targetid}` of the tracking template; `null` for a dynamic search ad and without a keyword         | Apple's keyword ID; `null` when Apple gives none                                                                                                                       |
+| `keyword_name`                  | From the tracking template                                                                                                | The keyword's text, from your Apple Ads account                                                                                                                        |
+| `match_type`                    | From the tracking template, as Google gives it (`e`, `p`, `b`)                                                            | `EXACT` or `BROAD`, from your Apple Ads account                                                                                                                        |
+| `campaign_type`                 | The campaign's type in lowercase, such as `search`, `performance_max`, `demand_gen`, `display` or `video`                 | Not in this object                                                                                                                                                     |
+| `network`, `device`             | From the tracking template, as Google gives them: the network (`g`, `s`, `d`, `ytv`, `x`…) and the device (`m`, `t`, `c`) | Not in this object                                                                                                                                                     |
+| `click_country`, `click_region` | The country and region of the click, derived from its IP address, as in `location_data`                                   | Not in this object                                                                                                                                                     |
+| `placement`                     | Not in this object                                                                                                        | Where the ad showed: Apple's `supplyPlacement` as it comes, such as `APPSTORE_SEARCH_RESULTS`, `APPSTORE_SEARCH_TAB`, `APPSTORE_TODAY_TAB` or `APPSTORE_PRODUCT_PAGES` |
+| `country_or_region`             | Not in this object                                                                                                        | Apple's `countryOrRegion`, such as `US`                                                                                                                                |
+| `conversion_type`               | Not in this object                                                                                                        | `Download`, `Redownload` or `PreOrder`                                                                                                                                 |
 
 `yahoo_jp_ads_details` is always `null`: Claspr has no Yahoo! JAPAN Ads links for your apps.
 
@@ -447,14 +467,14 @@ well.
 
 An install has one attribution, by the first row that holds:
 
-| # | When | `attribution_status` | `network` |
-|---|---|---|---|
-| 1 | Apple Ads claims a tap | `attributed` | `apple_ads` |
-| 2 | A TestFlight or sandbox build | `test` | `null` |
-| 3 | The user had your app before its version with the SDK: the SDK came with an update | `existing_user` | `null` |
-| 4 | A Google Ads click through your tracking template | `attributed` | `google_ads` |
-| 5 | Apple Ads claims an impression | `attributed` | `apple_ads` |
-| 6 | None of these | `attributed` | `organic` |
+| #   | When                                                                               | `attribution_status` | `network`    |
+| --- | ---------------------------------------------------------------------------------- | -------------------- | ------------ |
+| 1   | Apple Ads claims a tap                                                             | `attributed`         | `apple_ads`  |
+| 2   | A TestFlight or sandbox build                                                      | `test`               | `null`       |
+| 3   | The user had your app before its version with the SDK: the SDK came with an update | `existing_user`      | `null`       |
+| 4   | A Google Ads click through your tracking template                                  | `attributed`         | `google_ads` |
+| 5   | Apple Ads claims an impression                                                     | `attributed`         | `apple_ads`  |
+| 6   | None of these                                                                      | `attributed`         | `organic`    |
 
 A claim of Apple Ads doesn't count for a TestFlight or sandbox build or for an existing user: rows 2 and 3 hold
 for them. An install appears about an hour after its first open, already with its attribution; any later change
@@ -482,14 +502,15 @@ your Google Ads account doesn't (above).
 - **App Privacy answers** in App Store Connect are your decision. For the SDK, in an app that shows the ATT
   prompt, we suggest:
 
-  | Data type | In the SDK | Linked to the user | Tracking | Purposes |
-  |---|---|---|---|---|
-  | Device ID | The IDFA after ATT permission, the IDFV, a random device ID | Yes | Yes | Analytics; Developer's Advertising or Marketing |
-  | User ID | The user ID your app passes | Yes | No | Same |
-  | Product Interaction | The first open and launches, with their times | Yes | No | Same |
-  | Advertising Data | The Apple Ads token and Apple's campaign, ad group and keyword | Yes | No | Same |
-  | Purchase History | The date the user first obtained your app, from StoreKit | Yes | No | Same |
-  | Other Diagnostic Data | Text size, appearance, contrast, reduced motion and color inversion at first open | Yes | No | Analytics |
+  | Data type             | In the SDK                                                                        | Linked to the user | Tracking | Purposes                                        |
+  | --------------------- | --------------------------------------------------------------------------------- | ------------------ | -------- | ----------------------------------------------- |
+  | Device ID             | The IDFA after ATT permission, the IDFV, a random device ID                       | Yes                | Yes      | Analytics; Developer's Advertising or Marketing |
+  | User ID               | The user ID your app passes                                                       | Yes                | No       | Same                                            |
+  | Product Interaction   | The first open and launches, with their times                                     | Yes                | No       | Same                                            |
+  | Advertising Data      | The Apple Ads token and Apple's campaign, ad group and keyword                    | Yes                | No       | Same                                            |
+  | Purchase History      | The date the user first obtained your app, from StoreKit                          | Yes                | No       | Same                                            |
+  | Other Diagnostic Data | Text size, appearance, contrast, reduced motion and color inversion at first open | Yes                | No       | Analytics                                       |
+
 - **What the SDK sends**, signed with your SDK secret, to `api.claspr.io`: the first open and the launches of
   the first days with their times; the bundle ID, app version, device model, iOS version, screen, locale and
   time zone; display preferences at first open for diagnostics; random install and device IDs, the IDFV and
@@ -517,36 +538,36 @@ your Google Ads account doesn't (above).
 `https://manage.claspr.io/v1`, header `Authorization: Bearer <API key>`. Times are ISO 8601 in UTC. A
 field the endpoint doesn't know is a 400 error. Nothing can be deleted through the API.
 
-| Method and path | Body | Does |
-|---|---|---|
-| `GET /me` | | Returns `key_type`, `client_id`, `client_name` and `key_id` for the presented key, including clients with no apps. An operator key returns `admin` and three nulls. Responses carry `Cache-Control: no-store`. |
-| `POST /apps` | `{"app_store_id", "bundle_id"}` | Creates an app (section 1) |
-| `GET /apps`, `GET /apps/{app}` | | Your apps |
-| `PATCH /apps/{app}` | `{"sdk_enabled": false}` | Turns the SDK off in your installed apps at their next settings refresh, or `true` back on |
-| `GET /apps/{app}/status` | | The app status (section 8) |
-| `POST`, `GET /apps/{app}/sdk-keys` | | Creates or lists SDK secrets |
-| `POST /apps/{app}/sdk-keys/{key_id}/revoke` | | Revokes an SDK secret |
-| `POST /google/connect` | `{}` or `{"connection_id"}` | A Google sign-in link, new or to renew a connection |
-| `GET /google/connections` | | Your Google connections and their status |
-| `POST`, `GET /ad-accounts` | `{"customer_id", "login_customer_id"?, "connection_id"}` | Adds, updates or lists Google Ads accounts |
-| `POST`, `GET /apps/{app}/links` | `{"ad_account_id"}` | Creates or lists tracking links and templates |
-| `PUT`, `GET /apps/{app}/ad-accounts/{ad_account_id}/conversions` | `{"enabled", "events"}` | Saves or shows the event-to-action mapping |
-| `POST`, `GET /apps/{app}/webhooks/{platform}` | `{}`, or `{"secret"}` for RevenueCat and Superwall | Sets or shows the webhook URL and secret |
-| `GET /apps/{app}/installs`, `GET /apps/{app}/conversions` | `?cursor&limit` | Your data (section 9) |
-| `PUT`, `GET /apps/{app}/export` | `{"enabled", "provider", "bucket", "region", "account_id", "prefix"?, "access_key_id", "secret_access_key"}`, with `region` for `aws` and `backblaze` only and `account_id` for `r2` only; or `{"enabled": false}` | Sets, stops or shows the export of installs to your bucket (section 13) |
-| `POST`, `GET /apple-ads-connections` | `{"apple_client_id", "team_id", "key_id"}` | Connects an Apple Ads account or updates its connection, or lists the connections (section 12) |
+| Method and path                                                  | Body                                                                                                                                                                                                               | Does                                                                                                                                                                                                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me`                                                        |                                                                                                                                                                                                                    | Returns `key_type`, `client_id`, `client_name` and `key_id` for the presented key, including clients with no apps. An operator key returns `admin` and three nulls. Responses carry `Cache-Control: no-store`. |
+| `POST /apps`                                                     | `{"app_store_id", "bundle_id"}`                                                                                                                                                                                    | Creates an app (section 1)                                                                                                                                                                                     |
+| `GET /apps`, `GET /apps/{app}`                                   |                                                                                                                                                                                                                    | Your apps                                                                                                                                                                                                      |
+| `PATCH /apps/{app}`                                              | `{"sdk_enabled": false}`                                                                                                                                                                                           | Turns the SDK off in your installed apps at their next settings refresh, or `true` back on                                                                                                                     |
+| `GET /apps/{app}/status`                                         |                                                                                                                                                                                                                    | The app status (section 8)                                                                                                                                                                                     |
+| `POST`, `GET /apps/{app}/sdk-keys`                               |                                                                                                                                                                                                                    | Creates or lists SDK secrets                                                                                                                                                                                   |
+| `POST /apps/{app}/sdk-keys/{key_id}/revoke`                      |                                                                                                                                                                                                                    | Revokes an SDK secret                                                                                                                                                                                          |
+| `POST /google/connect`                                           | `{}` or `{"connection_id"}`                                                                                                                                                                                        | A Google sign-in link, new or to renew a connection                                                                                                                                                            |
+| `GET /google/connections`                                        |                                                                                                                                                                                                                    | Your Google connections and their status                                                                                                                                                                       |
+| `POST`, `GET /ad-accounts`                                       | `{"customer_id", "login_customer_id"?, "connection_id"}`                                                                                                                                                           | Adds, updates or lists Google Ads accounts                                                                                                                                                                     |
+| `POST`, `GET /apps/{app}/links`                                  | `{"ad_account_id"}`                                                                                                                                                                                                | Creates or lists tracking links and templates                                                                                                                                                                  |
+| `PUT`, `GET /apps/{app}/ad-accounts/{ad_account_id}/conversions` | `{"enabled", "events"}`                                                                                                                                                                                            | Saves or shows the event-to-action mapping                                                                                                                                                                     |
+| `POST`, `GET /apps/{app}/webhooks/{platform}`                    | `{}`, or `{"secret"}` for RevenueCat and Superwall                                                                                                                                                                 | Sets or shows the webhook URL and secret                                                                                                                                                                       |
+| `GET /apps/{app}/installs`, `GET /apps/{app}/conversions`        | `?cursor&limit`                                                                                                                                                                                                    | Your data (section 9)                                                                                                                                                                                          |
+| `PUT`, `GET /apps/{app}/export`                                  | `{"enabled", "provider", "bucket", "region", "account_id", "prefix"?, "access_key_id", "secret_access_key"}`, with `region` for `aws` and `backblaze` only and `account_id` for `r2` only; or `{"enabled": false}` | Sets, stops or shows the export of installs to your bucket (section 13)                                                                                                                                        |
+| `POST`, `GET /apple-ads-connections`                             | `{"apple_client_id", "team_id", "key_id"}`                                                                                                                                                                         | Connects an Apple Ads account or updates its connection, or lists the connections (section 12)                                                                                                                 |
 
 Errors are `{"error": "<code>", "field": "<field>"}`, with `details` where there is more:
 
-| Status | Codes |
-|---|---|
-| 400 | `bad_request`: `field` names what is wrong; `invalid_credentials`, `no_ad_accounts` (section 12) |
-| 401 | `unauthorized`: no key, or a revoked or unknown one |
-| 404 | `not_found`: no such object among yours |
-| 409 | `app_store_id_taken`, `bundle_id_taken` (the app is already in Claspr; section 1), `apps_limit` (50 apps; write to Claspr for more), `sdk_keys_limit` (revoke a secret first), `account_taken` (another Claspr client has this ad account), `platform_conflict` (the app has another platform; write to Claspr), `counting_conflict` (one action, two counting settings), `connections_limit` (10 Apple Ads connections, `failed` ones included; write to Claspr for more), `account_changed`, `conflict` (send the request again; for the export, read it first: section 13) |
-| 422 | `test_upload_failed` (section 6), `connection_failed` (Google refused the connection; renew it, section 4), `export_check_failed` (your bucket refused the check file; section 13) |
-| 502 | `apple_unavailable`: Apple didn't answer; try again later |
-| 503 | `google_unavailable`, `google_not_configured`, `apple_ads_not_configured`, `unavailable`: try again later; for the export, read it first (section 13) |
+| Status | Codes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `bad_request`: `field` names what is wrong; `invalid_credentials`, `no_ad_accounts` (section 12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 401    | `unauthorized`: no key, or a revoked or unknown one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 404    | `not_found`: no such object among yours                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 409    | `app_store_id_taken`, `bundle_id_taken` (the app is already in Claspr; section 1), `apps_limit` (50 apps; write to Claspr for more), `sdk_keys_limit` (revoke a secret first), `account_taken` (another Claspr client has this ad account), `platform_conflict` (the app has another platform; write to Claspr), `counting_conflict` (one action, two counting settings), `connections_limit` (10 Apple Ads connections, `failed` ones included; write to Claspr for more), `account_changed`, `conflict` (send the request again; for the export, read it first: section 13) |
+| 422    | `test_upload_failed` (section 6), `connection_failed` (Google refused the connection; renew it, section 4), `export_check_failed` (your bucket refused the check file; section 13)                                                                                                                                                                                                                                                                                                                                                                                            |
+| 502    | `apple_unavailable`: Apple didn't answer; try again later                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 503    | `google_unavailable`, `google_not_configured`, `apple_ads_not_configured`, `unavailable`: try again later; for the export, read it first (section 13)                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ## 12. Connect Apple Ads (optional)
 
@@ -567,6 +588,7 @@ through the Apple Ads API:
    ```
 
    Apple then shows the user's `clientId`, `teamId` and `keyId`.
+
 3. Send them to Claspr, `clientId` as `apple_client_id`:
 
    ```sh
@@ -610,7 +632,13 @@ and where the provider allows it, the key can only write. Each app has its own e
      ```json
      {
        "Version": "2012-10-17",
-       "Statement": [{"Effect": "Allow", "Action": "s3:PutObject", "Resource": "arn:aws:s3:::<bucket>/<prefix>/*"}]
+       "Statement": [
+         {
+           "Effect": "Allow",
+           "Action": "s3:PutObject",
+           "Resource": "arn:aws:s3:::<bucket>/<prefix>/*"
+         }
+       ]
      }
      ```
 
@@ -631,11 +659,11 @@ and where the provider allows it, the key can only write. Each app has its own e
 
    ```json
    {
-       "provider": "aws",
-       "bucket": "example-claspr",
-       "region": "us-east-1",
-       "prefix": "claspr",
-       "access_key_id": "EXAMPLEACCESSKEY1234"
+     "provider": "aws",
+     "bucket": "example-claspr",
+     "region": "us-east-1",
+     "prefix": "claspr",
+     "access_key_id": "EXAMPLEACCESSKEY1234"
    }
    ```
 
@@ -796,3 +824,89 @@ SELECT * EXCEPT (file_name, rn) FROM (
 )
 WHERE rn = 1;
 ```
+
+## 14. Connect Meta Ads
+
+Meta Ads web-to-app campaigns use your Claspr link as the Website URL and open your app's App Store page. Claspr matches the click to an install and sends your mapped events through Conversions API (CAPI). This route needs the Claspr SDK and your subscription webhook; Facebook SDK and Meta Pixel are not required. Use one Meta ad account and one dataset per Claspr app. The same ad account can serve several apps of your organization, each with its own connection and dataset.
+
+### Authorize Meta and choose resources
+
+Prepare a web dataset in Meta Events Manager and make sure your Facebook account can grant access to the intended Business Portfolio, ad account and dataset. If the dataset restricts website traffic, allow `click.claspr.io`. Claspr must have its Meta business integration configured and approved for external clients before this flow is available. You do not need to register your own Meta developer app or generate access tokens for this connection.
+
+1. Start Facebook Login for Business. In an interactive terminal Claspr opens the browser; `--no-open --json` returns `authorize_url` for a person to open. The sign-in link works for 10 minutes.
+
+   ```sh
+   claspr meta-ads connect --app "$APP_KEY" --no-open --json
+   ```
+
+2. Open `authorize_url`, sign in to Facebook, choose your Business Portfolio and allow Claspr access to the intended ad account and dataset. The browser finishes with **Authorized**. This only authorizes access; return to the CLI to select the resources. Tokens stay on the Claspr server.
+3. Read available resources. If `account_id_required=true`, copy your ad account ID from Ads Manager and repeat with `--account-id` to verify it. Meta does not always return an explicit list of account IDs in its grant.
+
+   ```sh
+   claspr meta-ads resources --app "$APP_KEY" --json
+   claspr meta-ads resources --app "$APP_KEY" --account-id "$META_ACCOUNT_ID" --json
+   ```
+
+4. Bind the chosen account and dataset. Use the same dataset in your ad set.
+
+   ```sh
+   claspr meta-ads bind --app "$APP_KEY" --account-id "$META_ACCOUNT_ID" --dataset-id "$META_DATASET_ID" --json
+   claspr meta-ads status --app "$APP_KEY" --json
+   ```
+
+The account ID may include the `act_` prefix. The dataset ID is decimal digits. The binding response includes the Claspr `ad_account_id`, `website_url`, `url_parameters`, `enabled`, last accepted event time and the last successful campaign-name sync. New connections have `enabled=false`. A reconnect requires both `connect` and `bind` with the same account and dataset; it replaces the server credential, clears a sending pause and preserves the link, mapping and activation time. A different destination returns a conflict. After an interrupted bind, read status before repeating `bind` with the same destination. Starting another `connect` replaces the unfinished sign-in for that app and keeps the existing binding working.
+
+Claspr verifies the token and read access to both resources. A successful setup does not prove CAPI delivery; confirm the first real event in Events Manager. If Meta expires or revokes the grant, repeat connect and bind. To revoke access yourself, use `revoke_access_url` from status or Meta Business Settings → Connected apps. Removing the Claspr integration there can affect your other apps in the same Business Portfolio.
+
+### Configure the ad
+
+In Ads Manager choose Sales and Website as the conversion location. Use the returned `website_url`, such as `https://click.claspr.io/abcdefgh`, as the Website URL. Paste this into URL parameters:
+
+```text
+c={{campaign.id}}&ag={{adset.id}}&cr={{ad.id}}&src={{site_source_name}}&pl={{placement}}&media_type={{media_type}}
+```
+
+Meta adds `fbclid` to real clicks. Keep it unchanged. `media_type` is available for Advantage+ catalog ads; an empty or unexpanded value becomes `null`. The URL leads through a short Claspr page to the App Store. Verify the actual link from an ad on an iPhone in Facebook or Instagram.
+
+Claspr reads current campaign names, including renames, about once an hour. It keeps the last successful names if Meta cannot answer. Install records use `network=meta_ads`, the current `campaign_name` and `meta_ads_details` with `ad_set_id`, `ad_id`, `site_source_name`, `placement` and `media_type`. Each ID is a string. Other networks' details are `null`. Bucket files use the name known when that record is written; a rename alone does not resend a previous install file.
+
+### Choose and enable events
+
+Read the current mapping, then create `mapping.json` containing only `enabled` and all seven `events` keys. The defaults are shown below with sending enabled deliberately:
+
+```json
+{
+  "enabled": true,
+  "events": {
+    "install": "Lead",
+    "trial_started": "StartTrial",
+    "trial_qualified": null,
+    "trial_converted": "Purchase",
+    "subscription_started": "Purchase",
+    "subscription_renewed": "Purchase",
+    "one_time_purchase": "Purchase"
+  }
+}
+```
+
+```sh
+claspr meta-ads conversion-map get --app "$APP_KEY" --json
+claspr meta-ads conversion-map set --app "$APP_KEY" --file mapping.json --dry-run --json
+claspr meta-ads conversion-map set --app "$APP_KEY" --file mapping.json --json
+```
+
+`null` disables that event. A string names a standard or custom Meta event, with case preserved: `Purchase` is the standard purchase event; `purchase` would be a different custom event. Claspr accepts names of up to 50 ASCII characters starting with a letter, using letters, digits, underscores and internal spaces. If both trial start and trial qualification are enabled, give them different names. Saving replaces the full map. `--dry-run` validates the file locally.
+
+Every transition from disabled to enabled starts new planning at that activation time. It does not backfill older events. A fresh payment can belong to an older install: Claspr does not limit delivery by the age of its original Meta click. Events already frozen retain their original mapping and ID. To pause delivery set `enabled=false` in the same complete mapping. Re-enabling continues frozen deliveries that have not expired and plans new events from the new activation time.
+
+Use the exact same case-sensitive customer user ID in the Claspr SDK and your subscription platform. Claspr sends events only for matched, admitted Meta installs. Four payment event types that describe the same transaction produce one purchase according to the subscription-source deduplication rules.
+
+### Delivery and diagnostics
+
+A website CAPI event contains `event_name`, the original `event_time`, stable `event_id`, `action_source=website`, and the URL of the matched click without query parameters. Its `user_data` includes `fbc` built from the original `fbclid` and first-seen time, the browser User-Agent and the public IP of that same click when available. Purchase events include the positive USD amount from the subscription source. Claspr does not send an IDFA, `fbp`, email, phone, anonymous SDK ID or `extinfo` in this integration.
+
+CAPI accepts events for up to seven days after the event itself. Claspr retains the original event ID and request bytes on retry. Three unanswered requests leave the event in `review` instead of retrying indefinitely. A token or permission refusal pauses this app's connection; use `meta-ads status`, fix access and repeat `connect` and `bind`. Campaign-name failures appear separately and preserve the last successful dictionary.
+
+Check a real install and payment in the Claspr feeds and the selected dataset's ordinary Events Manager overview. A conversion's `state=done` means CAPI accepted it. Ads Manager attribution is a separate observation governed by the ad set's attribution window and Meta's matching. CAPI acceptance alone does not establish that the ad received credit.
+
+The API operations are `POST /v1/apps/{app}/meta-ads/connect`, `GET /v1/apps/{app}/meta-ads/resources`, `GET` and `PUT /v1/apps/{app}/meta-ads`, and the existing `GET` and `PUT /v1/apps/{app}/ad-accounts/{ad_account_id}/conversions`. Meta binding PUT takes only `account_id` and `dataset_id`; provider tokens stay on the server. Meta mapping events are strings or `null` at the API boundary.

@@ -2,24 +2,24 @@
 name: claspr
 description: Integrate or review the Claspr iOS attribution SDK, configure a client's Claspr account, or diagnose Claspr ads, subscription webhooks and install exports with the Claspr CLI.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Claspr
 
 Start with the outcome the customer requested and the state they already have.
 
-| Request | Where to start |
-|---|---|
-| Integrate or review the SDK in an app | [iOS integration](references/ios.md). A code review needs no account key. |
-| Register an app, issue a key or configure the account | [Account and keys](references/manage.md), then the requested module. |
-| Connect everything for an app | Identify the app target and bundle ID, match or register its Claspr app, integrate the SDK, then configure the requested providers. Carry the same app key and protected SDK-secret reference between steps. |
-| Set up attribution or conversion delivery | [Google Ads and Apple Ads](references/ads.md). |
-| Connect a subscription platform | [Webhooks](references/webhooks.md). |
-| Deliver installs to a customer bucket or BigQuery | [Export](references/export.md). |
-| Check what arrived or resume a partial setup | [Diagnostics](references/diagnostics.md). |
+| Request                                               | Where to start                                                                                                                                                                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Integrate or review the SDK in an app                 | [iOS integration](references/ios.md). A code review needs no account key.                                                                                                                                    |
+| Register an app, issue a key or configure the account | [Account and keys](references/manage.md), then the requested module.                                                                                                                                         |
+| Connect everything for an app                         | Identify the app target and bundle ID, match or register its Claspr app, integrate the SDK, then configure the requested providers. Carry the same app key and protected SDK-secret reference between steps. |
+| Set up attribution or conversion delivery             | [Google Ads, Meta Ads and Apple Ads](references/ads.md).                                                                                                                                                     |
+| Connect a subscription platform                       | [Webhooks](references/webhooks.md).                                                                                                                                                                          |
+| Deliver installs to a customer bucket or BigQuery     | [Export](references/export.md).                                                                                                                                                                              |
+| Check what arrived or resume a partial setup          | [Diagnostics](references/diagnostics.md).                                                                                                                                                                    |
 
-Use the [customer guide](references/integration-guide.md) for the named section when a provider requires a particular field, permission or event list. The examples were checked with Claspr CLI 1.0.0 and iOS SDK 1.1.1. Check the installed CLI and resolved SDK versions for the task at hand.
+Use the [customer guide](references/integration-guide.md) for the named section when a provider requires a particular field, permission or event list. The examples were checked with Claspr CLI 1.1.0 and iOS SDK 1.1.1. Check the installed CLI and resolved SDK versions for the task at hand.
 
 ## Make the requested change
 
@@ -31,7 +31,7 @@ An existing `.env`, secret store or generated credentials file may contain unrel
 
 When the customer specifies Claspr CLI only, use it for all service operations. Finish the independent steps you can verify. Identify each missing input and which provider setting or delivery still needs verification. A missing Claspr configuration describes only the Claspr side.
 
-When the customer allows a connected provider tool, check its account and capabilities. Perform the authorized action and read the value back if supported. If access, consent or a secure secret transfer requires a person, give the exact screen, resource, setting and expected result. After an interrupted write, read back the affected resource before deciding whether to retry.
+When the customer allows a connected provider tool, check its account and capabilities. Perform the authorized action and read the value back if supported. For Meta OAuth, return the consent URL for a person, then select and bind the granted resources through the CLI; provider tokens remain on the server. If access, consent or a secure secret transfer requires a person, give the exact screen, resource, setting and expected result. After an interrupted write, read back the affected resource before deciding whether to retry.
 
 ## Report the result
 

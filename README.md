@@ -1,13 +1,13 @@
 # Claspr Agent Skill
 
-The `claspr` skill helps Claude Code and Codex integrate the Claspr iOS SDK, configure Google Ads, Apple Ads, subscription webhooks and install exports, and check when data starts arriving. The [customer integration guide](skills/claspr/references/integration-guide.md) is included.
+The `claspr` skill helps Claude Code and Codex integrate the Claspr iOS SDK, configure Google Ads, Meta Ads, Apple Ads, subscription webhooks and install exports, and check when data starts arriving. The [customer integration guide](skills/claspr/references/integration-guide.md) is included.
 
 ## Install
 
 From your app's project directory, run the following command and select your coding agent when prompted.
 
 ```sh
-npx skills@1.10.1 add claspr/agent-skills@v1.0.0 --skill claspr
+npx skills@1.10.1 add claspr/agent-skills@v1.1.0 --skill claspr
 ```
 
 Open a new agent session in the same project. For a code-only review, try “Review the Claspr SDK integration. Which target initializes the SDK, and which user ID does it share with our subscription platform?”

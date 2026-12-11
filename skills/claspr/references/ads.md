@@ -1,4 +1,4 @@
-# Google Ads and Apple Ads
+# Google Ads, Meta Ads and Apple Ads
 
 Match the Claspr app, organization and provider account first. Check which actions the customer's connected provider tool offers. Claspr generates links and manages mappings. A campaign template and conversion actions are changed on the Google Ads side. The standard Google Ads MCP supports reading these resources. A customer tool with the required writes can also configure them. Otherwise guide the owner through the unavailable action and read the setting back afterward.
 
@@ -46,3 +46,25 @@ claspr apple-ads connections list --json
 ```
 
 Confirm `active` and the intended `org_id` in the connection's accounts. A name can take minutes to hours to appear. The SDK can attribute Apple Ads installs before names are connected.
+
+## Meta Ads web-to-app
+
+Read [Meta setup](integration-guide.md#14-connect-meta-ads) for Facebook Login for Business, resource selection, the Website URL and URL parameters. The customer owns the ad account and dataset; match them to the intended Claspr app. Claspr owns the provider Meta App. A person completes browser consent; do not ask for provider access tokens or put them in CLI input. A customer does not register a developer app for this OAuth flow.
+
+```sh
+claspr meta-ads connect --app "$APP_KEY" --no-open --json
+# A person opens authorize_url and completes Facebook Login.
+claspr meta-ads resources --app "$APP_KEY" --json
+claspr meta-ads bind --app "$APP_KEY" --account-id "$META_ACCOUNT_ID" --dataset-id "$META_DATASET_ID" --json
+claspr meta-ads status --app "$APP_KEY" --json
+claspr meta-ads conversion-map get --app "$APP_KEY" --json
+claspr meta-ads conversion-map set --app "$APP_KEY" --file mapping.json --dry-run --json
+```
+
+If resources returns `account_id_required=true`, get the account ID from the customer or an authorized provider tool, then repeat resources with `--account-id`. An absent target list does not mean access was denied. Status may show an authorized or pending sign-in before a binding exists. A first bind leaves sending disabled. Reconnect requires connect and bind with the same destination; it preserves the link and mapping. A different destination returns conflict. After an interrupted bind, read status before repeating bind; status cannot prove which credential rotation committed. A fresh connect invalidates that app's unfinished sign-in, so do not start several in parallel.
+
+Prepare the complete seven-event map with the customer and save without `--dry-run` when enabling was requested. Defaults are Lead, StartTrial and Purchase for the four payment types; trial_qualified is null. A null disables one event, and a custom name preserves case. Successful setup checks token validity and asset reads; prove CAPI delivery on a real event. `revoke_access_url` lets the customer revoke Meta access, which may affect other apps in the same Business Portfolio.
+
+In Ads Manager use Sales → Website, the returned Website URL and its exact URL parameters. Verify provider settings with an authorized tool or guide the owner through them. Do not treat a generated link as proof of the campaign configuration or attribution. This route opens the App Store through Claspr's short page; Facebook SDK and Meta Pixel are not required.
+
+For a real payment, check case-sensitive user IDs, Meta attribution in the install feed, CAPI `done`, dataset arrival and Ads Manager credit separately. The app's activation threshold applies to new events; it does not depend on the age of the matched click. Meta decides ad credit within the ad set's window. Campaign-name refreshes run hourly, and its last successful dictionary survives an error. On a paused connection, inspect its numeric error code, restore access and reconnect. Keep one active payment sender per dataset. See [diagnostics](diagnostics.md) for proof boundaries.
