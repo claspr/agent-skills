@@ -110,7 +110,7 @@ Info.plist. You can check the build log and the built plist locally for the secr
 was found.
 
 1. In Xcode: File → Add Package Dependencies… → `https://github.com/claspr/claspr-ios-sdk` → Up to Next
-   Major Version from `1.1.1`. Add the `ClasprSDK` library to your app target.
+   Major Version from `1.2.0`. Add the `ClasprSDK` library to your app target.
 2. Add this to your app's Info.plist. If it already has `NSAppTransportSecurity` or `NSExceptionDomains`,
    add the `static.claspr.io` entry inside them.
 
@@ -128,7 +128,7 @@ was found.
    </dict>
    ```
 
-3. Start the SDK on the main actor once per launch, as early as you can: in your SwiftUI `App` initializer
+3. If you manage upload permission per installation, use the example below in **Control conversion uploads per installation** in place of this call. Otherwise start the SDK on the main actor once per launch, as early as you can: in your SwiftUI `App` initializer
    or in `application(_:didFinishLaunchingWithOptions:)`. If the user must consent first, start it after the
    consent.
 
@@ -151,7 +151,7 @@ was found.
    try? Claspr.setUserID(userID)
    ```
 
-5. Optional: the App Tracking Transparency prompt. The SDK has no method for it and never shows it. If your
+5. Ask for App Tracking Transparency permission when required. The SDK has no method for it and never shows it. If your
    app shows it, the SDK picks up the answer by itself: once the user allows tracking, it sends the IDFA.
    Add `NSUserTrackingUsageDescription` with your text for the prompt to your app's Info.plist, and ask when
    the app is active and on screen, for example after onboarding. A request from your `App` initializer or
@@ -167,6 +167,49 @@ was found.
 
 Apple Ads needs nothing more in the app: in App Store builds the SDK gets Apple's attribution token for the
 install. For the names of your Apple Ads campaigns, connect your Apple Ads account (section 12).
+
+### Control conversion uploads per installation
+
+Your app asks the user and keeps the evidence. Supply the current `Claspr.AdNetworkSharingConsent` on the
+main actor at each launch. In the example, `savedChoice` is your app's optional saved value for this install.
+Use `savedChoice ?? .denied` if you need to wait for an answer. This holds even the install on first launch.
+Only start the SDK when collection and attribution are permitted. They continue while uploads are held.
+
+```swift
+@MainActor
+func startClaspr(appID: String, secret: String, savedChoice: Claspr.AdNetworkSharingConsent?) throws {
+    try Claspr.configure(
+        appID: appID,
+        secret: secret,
+        adNetworkSharingConsent: savedChoice ?? .denied
+    )
+}
+
+@MainActor
+func choiceDidChange(_ choice: Claspr.AdNetworkSharingConsent) {
+    // Call this after your app has saved the new choice for the next launch.
+    Claspr.setAdNetworkSharingConsent(choice)
+}
+```
+
+- An explicit value at startup replaces the previous choice. `Claspr.Configuration` accepts the same
+  parameter. A second `configure` in one process is ignored. Use the setter after startup.
+- Omitting the parameter or passing `nil` keeps the last choice. Where none was ever supplied, including
+  with older SDKs, enabled uploads proceed under your general assurance that both purposes are permitted.
+  Keep uploads off if you cannot give that assurance for installations without a choice.
+- Use `.granted` only when permission covers both ad measurement and personalisation for past and future
+  events across all enabled networks. It releases eligible queued conversions with their original times.
+  Use `.denied` for partial permission. The SDK never derives a choice from ATT.
+- A later `.denied` holds events occurring at or after the change. Repeating it preserves the original
+  cutoff. A purchase at 10:03 can still go out at 10:10 after a denial at 10:05. A purchase at 10:05
+  is held even if the webhook arrives later. The server applies changes once received. Offline changes
+  are retried. Requests already in flight cannot be recalled.
+- The choice belongs to the installation credited for the event. Reinstalling creates a new installation.
+  A renewal can still use the old installation's choice. For a wider withdrawal, pause the affected uploads
+  and contact support. Request deletion separately, including from recipients when needed.
+- `consent_hold` in the conversions API means an event is waiting for permission. It expires 89 days
+  after the click for Google and Yahoo Japan or 168 hours after the event for Meta. A grant does not
+  extend a deadline, re-send delivered events or backfill events that were never configured for upload.
 
 ## 4. Connect Google Ads
 
@@ -216,6 +259,10 @@ Test button there must end on your App Store page. Claspr attributes only the cl
 template. Test a new template a minute after you create it.
 
 ## 6. Send conversions to Google Ads
+
+Before enabling uploads, check the permissions in sections 3 and 10. For each permitted Google upload
+Claspr sends `adUserData` and `adPersonalization` as `CONSENT_GRANTED`. Held events stay out of the request.
+Connecting the account grants API access separately.
 
 1. In Google Ads, create a conversion action for each event you want to send: Import → Manual import using
    API or uploads → Track conversions from clicks. Set its click-through window to 90 days: Claspr sends
@@ -332,6 +379,10 @@ for purchase processing. Adapty's save-time check creates no stored event. If re
 compare the IDs passed to the SDK and the platform. `webhooks_24h.matched_share` is matched divided by
 used and is null when no event was used.
 
+Check the conversion counts by network and state. A `consent_hold` count means attribution succeeded
+and sharing is restricted. Check the credited installation and the choice your app supplied. Never grant
+permission just to clear the queue.
+
 ## 9. Read your data
 
 ```sh
@@ -345,10 +396,11 @@ the same way. The same installs can also come as files to your own bucket (secti
 
 - **Install:** the record in the example below. It always has these 27 fields, in this order; a field without a
   value is `null`. The tables after the example explain them.
-- **Conversion:** `conversion_id`, `install_id`, `network` (`google_ads`), `event_type` (one of the seven
-  events of section 6), `state` (`done` when Google accepted it; `skipped`, with
-  `skip_reason`; `failed`; `expired`; the other states are on the way), `event_at`, `ad_account_id`,
-  `action_id`, `value`, `currency`, `created_at`, `changed_at`.
+- **Conversion:** `conversion_id`, `install_id`, `network`, `event_type`, `state`, `skip_reason`, `event_at`,
+  `ad_account_id`, `action_id`, `value`, `currency`, `created_at`, `changed_at`. State changes update `changed_at`.
+  `consent_hold` has no `skip_reason`. Only `skipped` supplies a reason. Other states are `waiting`, `ready`,
+  `attempted`, `sent`, `done`, `review`, `failed` and `expired`. A held conversion may later become ready or
+  expire. A `review` outcome needs investigation before retrying.
 
 An install that a Google Ads click won:
 
@@ -487,18 +539,19 @@ your Google Ads account doesn't (above).
 
 ## 10. Privacy
 
-- **The DPA.** Claspr processes your apps' data for you as your processor, under the Data Processing
-  Agreement; you are the controller. Your privacy policy should say that you use a third-party service to
-  attribute installs to ads and share conversion data with your ad networks. In the European Economic Area,
-  the United Kingdom and Switzerland, you obtain the consent that the law and your ad networks require (DPA
-  section 10.2); Claspr uploads every conversion to Google with consent marked as granted (DPA section 10.3).
-- **App Tracking Transparency.** Your app doesn't have to show the ATT prompt; the SDK never shows it. If the
+- **Your instructions.** Review your terms and any applicable DPA. Disclose click collection, SDK use,
+  attribution, queue storage and each network receiving data. Establish a basis for each, document the
+  permissions required by law and network policies, and make withdrawal available. Explain the time
+  rules in section 3, including sharing earlier events on a grant. A decision in the SDK controls only
+  conversion uploads. It is not proof that the user agreed.
+- **App Tracking Transparency.** Check Apple's requirements for your app. Claspr never asks for ATT. If the
   user allows tracking, the SDK sends the IDFA to `att.claspr.io`; without the permission it doesn't read
   the IDFA. How to show the prompt: section 3, step 5.
-- **Privacy manifest.** The framework has its own `PrivacyInfo.xcprivacy`, and Xcode adds it to your app's
-  privacy report: tracking `true`, tracking domain `att.claspr.io`, the data types Device ID, User ID, Product
-  Interaction, Advertising Data, Purchase History and Other Diagnostic Data, and the file timestamp API
-  with reason `C617.1`. Don't copy its entries into your app's manifest.
+- **Privacy manifest.** The framework's `PrivacyInfo.xcprivacy` declares tracking, the domain
+  `att.claspr.io` and the file timestamp API with reason `C617.1`. Don't copy its entries into your
+  own manifest. Check the six data types below in the privacy report for your Xcode archive.
+  The report groups data by type. Review the optional sharing choice, change time, your permission
+  prompt and storage separately when preparing your App Privacy answers.
 - **App Privacy answers** in App Store Connect are your decision. For the SDK, in an app that shows the ATT
   prompt, we suggest:
 
@@ -506,7 +559,7 @@ your Google Ads account doesn't (above).
   | --------------------- | --------------------------------------------------------------------------------- | ------------------ | -------- | ----------------------------------------------- |
   | Device ID             | The IDFA after ATT permission, the IDFV, a random device ID                       | Yes                | Yes      | Analytics; Developer's Advertising or Marketing |
   | User ID               | The user ID your app passes                                                       | Yes                | No       | Same                                            |
-  | Product Interaction   | The first open and launches, with their times                                     | Yes                | No       | Same                                            |
+  | Product Interaction   | First open, launches and optional sharing choice with their times                  | Yes                | No       | Same                                            |
   | Advertising Data      | The Apple Ads token and Apple's campaign, ad group and keyword                    | Yes                | No       | Same                                            |
   | Purchase History      | The date the user first obtained your app, from StoreKit                          | Yes                | No       | Same                                            |
   | Other Diagnostic Data | Text size, appearance, contrast, reduced motion and color inversion at first open | Yes                | No       | Analytics                                       |
@@ -515,6 +568,9 @@ your Google Ads account doesn't (above).
   the first days with their times; the bundle ID, app version, device model, iOS version, screen, locale and
   time zone; display preferences at first open for diagnostics; random install and device IDs, the IDFV and
   your user ID; the network type; StoreKit's install context; and, in App Store builds, the Apple Ads token.
+  If you supply a sharing choice, the SDK also sends the instruction, revision, previous basis for a
+  denial and timestamps. The SDK keeps the latest choice on device. Claspr excludes the instruction
+  record from install feeds and bucket exports. The conversion feed shows holds.
   To `att.claspr.io`: the IDFA, only after the
   permission. To `static.claspr.io`, over plain HTTP: a random install ID. Each request also carries the IP
   address. On the device, the SDK keeps a state file in Application Support and one Keychain item that doesn't
@@ -524,7 +580,8 @@ your Google Ads account doesn't (above).
   Google, `gclid`, `gbraid` or `wbraid`); the device model, iOS version, locale, time zone and network type; and
   the country and region of the click and of the first open, derived from their IP addresses. It never has an IP
   address, a User-Agent or request headers. The files in your bucket (section 13) have the same records.
-- **Storage and deletion.** Claspr stores the data in the United States; the DPA lists the sub-processors.
+- **Storage and deletion.** The same deletion process covers sharing instructions and held conversions.
+  Expiry alone stops delivery and leaves the record in place. Claspr stores the data in the United States; the DPA lists the sub-processors.
   Nothing is deleted automatically, also not at the end of the agreement. Claspr deletes data by hand on your
   written request to legal@claspr.io: all data of your apps, or one user's data by the exact user ID your app
   passed. Before deleting one user's data, you confirm that the app is removed from the user's device and that
@@ -826,6 +883,10 @@ WHERE rn = 1;
 ```
 
 ## 14. Connect Meta Ads
+
+The same installation choice applies to Meta. Claspr withholds the entire event during a hold.
+Review the website event source, click identifier, browser details and any IP address with your
+privacy team before activation. Facebook Login does not indicate the app user's choice.
 
 Meta Ads web-to-app campaigns use your Claspr link as the Website URL and open your app's App Store page. Claspr matches the click to an install and sends your mapped events through Conversions API (CAPI). This route needs the Claspr SDK and your subscription webhook; Facebook SDK and Meta Pixel are not required. Use one Meta ad account and one dataset per Claspr app. The same ad account can serve several apps of your organization, each with its own connection and dataset.
 

@@ -1,5 +1,7 @@
 # Checking delivery
 
+`consent_hold` means the attributed installation's instruction prevents delivery. Check its current choice and connectivity, including after a reinstall. Earlier purchases can still be sent after a later denial. Only an authorised grant can release held events before expiry (Google and Yahoo Japan, 89 days from click. Meta, 168 hours from event). Never change a choice to fix delivery. Escalate `review` before retrying.
+
 Start with `claspr status --app "$APP_KEY" --json`. Record the app key, observation time and the outcome being investigated. After a partial setup, re-read only the resources relevant to the request. A command that timed out may already have changed the server state.
 
 | Outcome             | Evidence                                                                                                                                                                                                                                                                                                                                                             | Limits                                                                                                                                                                                                                        |

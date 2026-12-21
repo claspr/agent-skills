@@ -2,10 +2,12 @@
 name: claspr
 description: Integrate or review the Claspr iOS attribution SDK, configure a client's Claspr account, or diagnose Claspr ads, subscription webhooks and install exports with the Claspr CLI.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Claspr
+
+For conversion uploads check [the app's sharing instruction](references/ios.md) and its handling of withdrawals. Never infer `.granted` from ATT, an account connection or a test event.
 
 Start with the outcome the customer requested and the state they already have.
 
@@ -19,7 +21,7 @@ Start with the outcome the customer requested and the state they already have.
 | Deliver installs to a customer bucket or BigQuery     | [Export](references/export.md).                                                                                                                                                                              |
 | Check what arrived or resume a partial setup          | [Diagnostics](references/diagnostics.md).                                                                                                                                                                    |
 
-Use the [customer guide](references/integration-guide.md) for the named section when a provider requires a particular field, permission or event list. The examples were checked with Claspr CLI 1.1.0 and iOS SDK 1.1.1. Check the installed CLI and resolved SDK versions for the task at hand.
+Use the [customer guide](references/integration-guide.md) for the named section when a provider requires a particular field, permission or event list. The examples were checked with Claspr CLI 1.1.0 and iOS SDK 1.2.0. Check the installed CLI and resolved SDK versions for the task at hand.
 
 ## Make the requested change
 

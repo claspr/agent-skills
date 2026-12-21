@@ -7,7 +7,7 @@ The `claspr` skill helps Claude Code and Codex integrate the Claspr iOS SDK, con
 From your app's project directory, run the following command and select your coding agent when prompted.
 
 ```sh
-npx skills@1.10.1 add claspr/agent-skills@v1.1.0 --skill claspr
+npx skills@1.10.1 add claspr/agent-skills@v1.2.0 --skill claspr
 ```
 
 Open a new agent session in the same project. For a code-only review, try “Review the Claspr SDK integration. Which target initializes the SDK, and which user ID does it share with our subscription platform?”
@@ -27,3 +27,6 @@ Try “Connect Claspr to this app and configure its RevenueCat webhook” or “
 For a Claspr CLI-only session, provide the inputs for the work you want done. Google Ads uses customer and conversion action IDs. A BigQuery setup starts with an export to your GCS bucket and prefix. For credentials, provide private file paths. For a new SDK key, choose a new file in a private directory.
 
 The agent and its model provider can see terminal and connector output returned to the conversation. Keep secret values in your secret manager or private files. The agent reports what changed, what it verified, and which deliveries still need a real install, purchase or export.
+
+For iOS SDK 1.2.0 the skill covers per-install conversion sharing. Identify the app's stored choice and its
+withdrawal handler before enabling uploads. The app supplies this decision separately from ATT.

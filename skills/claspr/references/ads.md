@@ -1,5 +1,7 @@
 # Google Ads, Meta Ads and Apple Ads
 
+Before enabling conversions, confirm the customer's instruction for unreported installs, including old SDKs. One per-install choice covers all enabled networks. Google receives both consent values as granted on allowed events. Meta and Yahoo Japan also exclude held events. Partial permission requires `.denied`. See [upload rules](integration-guide.md#control-conversion-uploads-per-installation).
+
 Match the Claspr app, organization and provider account first. Check which actions the customer's connected provider tool offers. Claspr generates links and manages mappings. A campaign template and conversion actions are changed on the Google Ads side. The standard Google Ads MCP supports reading these resources. A customer tool with the required writes can also configure them. Otherwise guide the owner through the unavailable action and read the setting back afterward.
 
 ## Google account and tracking template
