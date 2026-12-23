@@ -33,8 +33,36 @@ In an unattended session, give the agent the literal path to the new private out
 
 On resume, a previous session may have saved the SDK secret at that path. Check file existence and permissions using filesystem metadata when available. A rejected `--secret-out` tells you that this invocation did not write the file. Report the observed file state separately. Matching a private file to a particular SDK key requires its issuance receipt or the owner's trusted record. Keep the existing file and key in place while resolving that question.
 
-**CLI confirmations.** In non-interactive use the six commands offering `--yes` return exit code 2 with a JSON `preview` when valid inputs are supplied without the flag. After verifying the preview, rerun with `--yes` for an authorized change. Seven other commands write or start a connection immediately: `sdk enable`, `sdk keys create`, `google-ads connect`, `ad-accounts set`, `apple-ads connect`, `links create` and `google-ads conversion-map set`. For those, compare the current and requested values before calling them. A conversion map has its own offline `--dry-run`.
+**CLI confirmations.** In non-interactive use the six commands offering `--yes` return exit code 2 with a JSON `preview` when valid inputs are supplied without the flag. After verifying the preview, rerun with `--yes` for an authorized change. Eight other commands write or start a connection immediately: `billing activate`, `sdk enable`, `sdk keys create`, `google-ads connect`, `ad-accounts set`, `apple-ads connect`, `links create` and `google-ads conversion-map set`. For those, compare the current and requested values before calling them. A conversion map has its own offline `--dry-run`.
 
 If issuing a key times out, list keys again. A new key may already exist. Establish which key was issued before reading it to a new protected destination. See [access and key recovery](integration-guide.md#1-get-access).
+
+## Plan and billing
+
+Without a plan Claspr records installs, but conversions wait and the install and conversion feeds and the bucket export are closed. Read the plan before connecting ad accounts, reading data or setting up an export.
+
+```sh
+claspr billing status --json
+```
+
+With `status=none`, get Stripe's page and give its `checkout_url` to the person who pays. That person enters the card on the page and accepts the terms there. Keep card details out of the session.
+
+```sh
+claspr billing activate --no-open --json
+```
+
+Nothing is charged that day, and the first 10,000 attributed installs are free. The page works until `expires_at`, and a repeated command returns the same page while it is open. Read `billing status` again: `active` confirms the plan. SDK integration, registration and provider setup can continue while the plan is pending.
+
+| `status`   | What is paused              | What to do                                                                                                      |
+| ---------- | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `none`     | Conversions, exports, feeds | `claspr billing activate`                                                                                       |
+| `active`   | Nothing                     | Nothing. `cancel_at` shows when a canceled plan ends                                                            |
+| `past_due` | Nothing yet                 | The owner pays the overdue invoice in the portal. After two weeks it becomes `unpaid`                           |
+| `unpaid`   | Conversions, exports, feeds | The owner pays the overdue invoice in the portal. Exports, feeds and conversions within their deadline continue |
+| `canceled` | Conversions, exports, feeds | The owner writes to hello@claspr.io                                                                             |
+
+`claspr billing portal --no-open --json` returns `portal_url` with the invoices, card, billing details and cancellation. Anyone with that address can open the customer's billing, so give it only to the person who asked. Cancellation is the owner's step in the portal.
+
+## Meta Ads
 
 For Meta account and dataset setup, follow [Meta Ads](ads.md#meta-ads-web-to-app). `meta-ads connect` starts browser authorization; `meta-ads resources` lists the grants and `meta-ads bind` creates the app's one binding and its link. The general ad-account and link creation commands remain Google-specific. A different Meta destination returns a conflict; agree a change of destination with the customer rather than trying another resource creation route.

@@ -2,7 +2,7 @@
 name: claspr
 description: Integrate or review the Claspr iOS attribution SDK, configure a client's Claspr account, or diagnose Claspr ads, subscription webhooks and install exports with the Claspr CLI.
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Claspr
@@ -11,17 +11,18 @@ For conversion uploads check [the app's sharing instruction](references/ios.md) 
 
 Start with the outcome the customer requested and the state they already have.
 
-| Request                                               | Where to start                                                                                                                                                                                               |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Integrate or review the SDK in an app                 | [iOS integration](references/ios.md). A code review needs no account key.                                                                                                                                    |
-| Register an app, issue a key or configure the account | [Account and keys](references/manage.md), then the requested module.                                                                                                                                         |
-| Connect everything for an app                         | Identify the app target and bundle ID, match or register its Claspr app, integrate the SDK, then configure the requested providers. Carry the same app key and protected SDK-secret reference between steps. |
-| Set up attribution or conversion delivery             | [Google Ads, Meta Ads and Apple Ads](references/ads.md).                                                                                                                                                     |
-| Connect a subscription platform                       | [Webhooks](references/webhooks.md).                                                                                                                                                                          |
-| Deliver installs to a customer bucket or BigQuery     | [Export](references/export.md).                                                                                                                                                                              |
-| Check what arrived or resume a partial setup          | [Diagnostics](references/diagnostics.md).                                                                                                                                                                    |
+| Request                                               | Where to start                                                                                                                                                                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Integrate or review the SDK in an app                 | [iOS integration](references/ios.md). A code review needs no account key.                                                                                                                                                       |
+| Register an app, issue a key or configure the account | [Account and keys](references/manage.md), then the requested module.                                                                                                                                                            |
+| Connect everything for an app                         | Identify the app target and bundle ID, match or register its Claspr app, integrate the SDK, activate the plan, then configure the requested providers. Carry the same app key and protected SDK-secret reference between steps. |
+| Activate the plan, see charges or find an invoice     | [Plan and billing](references/manage.md#plan-and-billing).                                                                                                                                                                      |
+| Set up attribution or conversion delivery             | [Google Ads, Meta Ads and Apple Ads](references/ads.md).                                                                                                                                                                        |
+| Connect a subscription platform                       | [Webhooks](references/webhooks.md).                                                                                                                                                                                             |
+| Deliver installs to a customer bucket or BigQuery     | [Export](references/export.md).                                                                                                                                                                                                 |
+| Check what arrived or resume a partial setup          | [Diagnostics](references/diagnostics.md).                                                                                                                                                                                       |
 
-Use the [customer guide](references/integration-guide.md) for the named section when a provider requires a particular field, permission or event list. The examples were checked with Claspr CLI 1.1.0 and iOS SDK 1.2.0. Check the installed CLI and resolved SDK versions for the task at hand.
+Use the [customer guide](references/integration-guide.md) for the named section when a provider requires a particular field, permission or event list. The examples were checked with Claspr CLI 1.2.0 and iOS SDK 1.2.0. Check the installed CLI and resolved SDK versions for the task at hand.
 
 ## Make the requested change
 

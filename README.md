@@ -7,7 +7,7 @@ The `claspr` skill helps Claude Code and Codex integrate the Claspr iOS SDK, con
 From your app's project directory, run the following command and select your coding agent when prompted.
 
 ```sh
-npx skills@1.10.1 add claspr/agent-skills@v1.2.0 --skill claspr
+npx skills@1.10.1 add claspr/agent-skills@v1.3.0 --skill claspr
 ```
 
 Open a new agent session in the same project. For a code-only review, try “Review the Claspr SDK integration. Which target initializes the SDK, and which user ID does it share with our subscription platform?”
@@ -21,6 +21,8 @@ npm install -g @claspr/cli@1
 claspr auth login
 claspr auth info --json
 ```
+
+Conversions, data reads and exports need a plan. `claspr billing activate` opens a Stripe page for your card. The agent passes you the page and never needs your card details.
 
 Try “Connect Claspr to this app and configure its RevenueCat webhook” or “Check whether Claspr has delivered the first file to our bucket.” Specify the app and provider resources. The agent can use a provider tool you have already connected. When a step needs your access, it guides you through it and checks the result.
 
