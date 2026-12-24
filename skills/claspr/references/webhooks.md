@@ -9,12 +9,12 @@ claspr webhooks get "$PLATFORM" --app "$APP_KEY" --json
 
 `$PLATFORM` is one of `apphud`, `adapty`, `revenuecat` or `superwall`. A missing webhook for the requested platform can also occur on an app configured for another platform. Check `webhooks_auth.platform` in status. A different existing platform requires Claspr support. A repeated `webhooks set` for the same platform replaces the current secret. Reuse an existing working configuration.
 
-| Platform   | Who issues the secret | Provider setup                                                                                                                                                                 |
-| ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Apphud     | Claspr                | Expert or Enterprise. Connections → Integrations → Server-to-Server webhooks. Set iOS, Production, secret token and the documented event, anonymous-user and revenue switches. |
-| Adapty     | Claspr                | Integrations → Webhook. Set the production endpoint, production Authorization header value and listed events.                                                                  |
-| RevenueCat | RevenueCat            | Pro. Project → Integrations → Webhooks. Select this app and Production. Select `INITIAL_PURCHASE` and `RENEWAL`, leave the Authorization header empty and enable HMAC signing. |
-| Superwall  | Superwall             | Ensure revenue tracking is configured. Integrations → Webhooks. Include `INITIAL_PURCHASE`, `RENEWAL` and `NON_RENEWING_PURCHASE`. Events during a pause cannot be replayed.   |
+| Platform   | Who issues the secret | Provider setup                                                                                                                                                                                                                          |
+| ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apphud     | Claspr                | Expert or Enterprise. Connections → Integrations → Server-to-Server webhooks. Set iOS, Production, secret token and the documented event, anonymous-user and revenue switches.                                                          |
+| Adapty     | Claspr                | Integrations → Webhook. Set the production endpoint, production Authorization header value and listed events.                                                                                                                           |
+| RevenueCat | RevenueCat            | Pro. Project → Integrations → Webhooks. Select this app and Production. Select `INITIAL_PURCHASE`, `RENEWAL` and, for `trial_qualified`, `QUALIFIED_TRIAL` with its wait. Leave the Authorization header empty and enable HMAC signing. |
+| Superwall  | Superwall             | Ensure revenue tracking is configured. Integrations → Webhooks. Include `INITIAL_PURCHASE`, `RENEWAL` and `NON_RENEWING_PURCHASE`. Events during a pause cannot be replayed.                                                            |
 
 Use the [complete provider event lists and switches](integration-guide.md#7-connect-your-subscription-platform).
 

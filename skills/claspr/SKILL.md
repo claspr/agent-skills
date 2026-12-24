@@ -2,7 +2,7 @@
 name: claspr
 description: Integrate or review the Claspr iOS attribution SDK, configure a client's Claspr account, or diagnose Claspr ads, subscription webhooks and install exports with the Claspr CLI.
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # Claspr

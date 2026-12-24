@@ -331,7 +331,7 @@ Count setting. `"enabled": false` stops the uploads.
 | ---------------------- | --------------------------------------------------------------------------------------- |
 | `install`              | The install's first open                                                                |
 | `trial_started`        | A free trial starts                                                                     |
-| `trial_qualified`      | Apphud and Adapty only: a trial still not cancelled after the delay set in the platform |
+| `trial_qualified`      | Apphud, Adapty and RevenueCat only: a trial still not cancelled after the delay you set |
 | `trial_converted`      | A trial turns into a paid subscription                                                  |
 | `subscription_started` | A paid subscription starts without a trial                                              |
 | `subscription_renewed` | A subscription renews                                                                   |
@@ -364,7 +364,8 @@ webhook with `claspr webhooks get "$PLATFORM" --app "$APP_KEY" --json`. A repeat
     production Authorization header value. Events: `trial_started`, `trial_active`, `trial_converted`,
     `subscription_started`, `subscription_renewed`. Save.
   - `trial_qualified` is a trial still not cancelled after the platform's delay: Apphud's Trial Active event
-    (its delay is in App settings → Customizations) or Adapty's "Trial still active" event.
+    (its delay is in App settings → Customizations) or Adapty's "Trial still active" event. RevenueCat's own
+    event is below.
 
 - **RevenueCat** (Pro plan) and **Superwall.** The platform makes the secret: create the webhook there
   first, then send its secret to Claspr at once. Until Claspr has it, deliveries fail and the platform
@@ -377,9 +378,14 @@ webhook with `claspr webhooks get "$PLATFORM" --app "$APP_KEY" --json`. A repeat
   Use `superwall` for Superwall. `PRIVATE_SOURCE` is the path to the secret saved privately from the platform.
 
   - RevenueCat: Project → Integrations → Webhooks → Add new configuration: the URL, an empty Authorization
-    header, environment Production, only this app. Events: `INITIAL_PURCHASE` and `RENEWAL`. Turn on HMAC
-    webhook signing and copy the signing secret: RevenueCat shows it only once. RevenueCat retries failed
-    deliveries for about 80 minutes; after that, resend them with Retry.
+    header, environment Production, only this app. Event type: Specify types, then Initial purchase
+    (`INITIAL_PURCHASE`) and Renewal (`RENEWAL`). Turn on HMAC webhook signing and copy the signing secret:
+    RevenueCat shows it only once. RevenueCat retries failed deliveries for about 80 minutes; after that,
+    resend them with Retry.
+  - For `trial_qualified` from RevenueCat also select Qualified trial (`QUALIFIED_TRIAL`) and set its wait: 1 to
+    24 hours, 12 by default. RevenueCat sends the event only if the trial is still set to renew after that
+    wait. In a webhook you already have, select it and save. The secret stays the same. Map `trial_qualified` in
+    your ad accounts first (sections 6 and 14): events that arrive while it is `null` are never sent.
   - Superwall: its revenue tracking must be set up. Integrations → Webhooks → Create webhook: the URL and the
     events `INITIAL_PURCHASE`, `RENEWAL` and `NON_RENEWING_PURCHASE`; copy the secret, shown only once. Don't
     pause the webhook: Superwall never resends the events of a pause.
